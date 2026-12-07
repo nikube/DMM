@@ -570,8 +570,8 @@ foreach ($modules as $mod) {
 	print '</td>';
 
 	// Actions
-	// Action icons. Two of the four are conditional (module setup only when
-	// installed, install/update only when there is something to install), so
+	// Action icons. Several are conditional (module setup only when
+	// installed/enabled, install/update only when there is something to install), so
 	// printing them back to back makes each icon land at a different x from row to
 	// row. Every slot is always emitted at a fixed width instead — an unavailable
 	// action renders as an empty placeholder, which keeps the icons in vertical
@@ -587,7 +587,8 @@ foreach ($modules as $mod) {
 	// silent about the second — a module could sit here "up to date" while being
 	// switched off in Dolibarr.
 	$descClass = $dmmClient->getDescriptorClass($mod->module_id);
-	$isEnabled = (getDolGlobalString('MAIN_MODULE_'.strtoupper($mod->module_id)) !== '');
+	// Same derivation as DolibarrModules::const_name (class name, not directory name).
+	$isEnabled = (getDolGlobalString('MAIN_MODULE_'.strtoupper($descClass !== null ? preg_replace('/^mod/i', '', $descClass) : $mod->module_id)) !== '');
 	$toggleLabel = $langs->trans($isEnabled ? 'DMMDisableModule' : 'DMMEnableModule');
 	if ($descClass !== null && dmm_user_can('write')) {
 		$toggleAction = $isEnabled ? 'reset' : 'set';
@@ -597,6 +598,13 @@ foreach ($modules as $mod) {
 		$slot($isEnabled ? img_picto($toggleLabel, 'switch_on') : '');
 	}
 
+	// The module's own setup page (config_page_url). Only when enabled: a setup
+	// page of a disabled module usually denies access.
+	$setupUrl = $isEnabled ? dmm_module_setup_url($mod->module_id) : '';
+	$setupSlot = $setupUrl !== ''
+		? '<a href="'.dol_escape_htmltag($setupUrl).'" title="'.dol_escape_htmltag($langs->trans('DMMGoToModuleSetup')).'">'.img_picto($langs->trans('DMMGoToModuleSetup'), 'fa-sliders-h').'</a>'
+		: '';
+
 	// Unmanaged: no registry row means every id-addressed action is meaningless.
 	// The only useful thing here is to give the module a source.
 	if (!empty($mod->dmm_unmanaged)) {
@@ -605,7 +613,8 @@ foreach ($modules as $mod) {
 		} else {
 			$slot('');
 		}
-		$slot('<a href="'.DOL_URL_ROOT.'/admin/modules.php?search_keyword='.urlencode($mod->module_id).'" title="'.dol_escape_htmltag($langs->trans('DMMOpenInModuleSetup')).'">'.img_picto($langs->trans('DMMOpenInModuleSetup'), 'fa-cog').'</a>');
+		$slot('<a href="'.DOL_URL_ROOT.'/admin/modules.php?mainmenu=home&leftmenu=setup&search_keyword='.urlencode($mod->module_id).'" title="'.dol_escape_htmltag($langs->trans('DMMOpenInModuleSetup')).'">'.img_picto($langs->trans('DMMOpenInModuleSetup'), 'fa-cog').'</a>');
+		$slot($setupSlot);
 		print '</td>';
 		print '</tr>';
 		continue;
@@ -616,8 +625,9 @@ foreach ($modules as $mod) {
 	// Jump to the native module setup page, pre-filtered on this module.
 	// search_keyword matches the technical name (= directory name = module_id).
 	$slot($mod->installed
-		? '<a href="'.DOL_URL_ROOT.'/admin/modules.php?search_keyword='.urlencode($mod->module_id).'" title="'.dol_escape_htmltag($langs->trans('DMMOpenInModuleSetup')).'">'.img_picto($langs->trans('DMMOpenInModuleSetup'), 'fa-cog').'</a>'
+		? '<a href="'.DOL_URL_ROOT.'/admin/modules.php?mainmenu=home&leftmenu=setup&search_keyword='.urlencode($mod->module_id).'" title="'.dol_escape_htmltag($langs->trans('DMMOpenInModuleSetup')).'">'.img_picto($langs->trans('DMMOpenInModuleSetup'), 'fa-cog').'</a>'
 		: '');
+	$slot($setupSlot);
 
 	if (dmm_user_can('write')) {
 		// Skip the install shortcut for upstream-status-tagged rows — install must go

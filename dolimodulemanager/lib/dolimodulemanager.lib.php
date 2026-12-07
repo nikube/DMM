@@ -954,22 +954,14 @@ function dmm_module_setup_url($module_id)
 	if (empty($files)) {
 		return '';
 	}
-	$className = basename($files[0], '.class.php');
-	include_once $files[0];
-	if (!class_exists($className)) {
+	// Read statically, never include: this runs for every enabled row of the
+	// dashboard, and a descriptor that fatals (E_COMPILE_ERROR is not catchable)
+	// or prints something must not break the page used to repair it.
+	// ponytail: literal first entry only; a computed config_page_url yields no link.
+	if (!preg_match('/^\s*\$this->config_page_url\s*=\s*(?:array\s*\(|\[)?\s*([\'"])(.*?)\1/m', (string) @file_get_contents($files[0]), $m)) {
 		return '';
 	}
-	global $db;
-	try {
-		$inst = new $className($db);
-	} catch (Throwable $e) {
-		return '';
-	}
-	$cfg = $inst->config_page_url ?? '';
-	if (is_array($cfg)) {
-		$cfg = reset($cfg);
-	}
-	$cfg = is_string($cfg) ? trim($cfg) : '';
+	$cfg = trim($m[2]);
 	if ($cfg === '') {
 		return '';
 	}
