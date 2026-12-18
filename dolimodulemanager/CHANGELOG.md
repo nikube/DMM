@@ -2,6 +2,19 @@
 
 All notable changes to DoliModuleManager are documented here.
 
+## 2.3.2
+
+### Added
+- **Dashboard: link to each module's own setup page** (sliders icon), shown when the
+  module is enabled and its descriptor declares a `config_page_url`.
+
+### Fixed
+- The setup page URL is read from the descriptor file without including it, so a
+  descriptor that fatals or prints something can no longer break the dashboard.
+- Enabled state of a row is derived from the descriptor class name (as Dolibarr does),
+  not from the directory name.
+- The "open in module setup" link keeps the Home > Setup menu context.
+
 ## 2.3.1
 
 ### Added
